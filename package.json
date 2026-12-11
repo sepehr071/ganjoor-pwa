@@ -1,6 +1,6 @@
 {
   "name": "ganjoor-pwa-proposal",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "description": "Beyt (بیت): an unofficial Persian-poetry reader built on Ganjoor's open data and public API",
@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "voice:server": "node --env-file-if-exists=.env.local server/voice.mjs",
+    "voice:server": "node --use-env-proxy --env-file-if-exists=.env --env-file-if-exists=.env.local server/voice.mjs",
     "android:sync": "vite build && cap sync android",
     "android:build": "npm run android:sync && node android/build-debug.mjs",
     "android:release": "npm run android:sync && node android/build-release.mjs",

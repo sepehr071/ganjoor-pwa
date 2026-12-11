@@ -8,6 +8,7 @@ import { dailyPoemById } from '../lib/dailyPoems.js'
 import { useAsync, useOnline, useTitle } from '../lib/hooks.js'
 import { stop } from '../lib/player.js'
 import { voicePoemContext, voiceTokenUrl } from '../lib/voice.js'
+import { createVoiceTools } from '../lib/voiceTools.js'
 import '../styles/voice.css'
 
 const TITLE = 'گفت\u200cوگوی صوتی'
@@ -32,7 +33,8 @@ async function getSessionAuth(signal) {
   if (typeof signedUrl === 'string') {
     const relay = new URL(signedUrl)
     const relayOrigin = new URL(voiceTokenUrl).origin.replace(/^https:/, 'wss:')
-    if (relay.protocol === 'wss:' && relay.origin === relayOrigin && !relay.username && !relay.password && !relay.hash) {
+    const direct = relay.origin === 'wss://api.elevenlabs.io' && relay.pathname === '/v1/convai/conversation'
+    if (relay.protocol === 'wss:' && (relay.origin === relayOrigin || direct) && !relay.username && !relay.password && !relay.hash) {
       return { signedUrl, connectionType: 'websocket' }
     }
   }
@@ -57,6 +59,8 @@ async function closeSession(call) {
 function VoiceCall({ context }) {
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
+  const [results, setResults] = useState([])
+  const [turns, setTurns] = useState([])
   const online = useOnline()
   const currentCall = useRef(null)
   const canUseMic = Boolean(navigator.mediaDevices?.getUserMedia)
@@ -97,11 +101,14 @@ function VoiceCall({ context }) {
 
     const call = { abort: new AbortController(), session: null, opening: null }
     currentCall.current = call
+    setResults([])
+    setTurns([])
     setError('')
     setStatus('connecting')
     const isCurrent = () => currentCall.current === call && !call.abort.signal.aborted
     const done = (message = '') => {
       if (!isCurrent()) return
+      call.abort.abort()
       currentCall.current = null
       setError(message)
       setStatus('idle')
@@ -116,6 +123,26 @@ function VoiceCall({ context }) {
         call.session = await Conversation.startSession({
           ...sessionAuth,
           useWakeLock: false,
+          clientTools: createVoiceTools({
+            signal: call.abort.signal,
+            onResults: (poems) => {
+              if (isCurrent()) setResults((previous) => [
+                ...poems, ...previous.filter(({ id }) => !poems.some((poem) => poem.id === id)),
+              ].slice(0, 12))
+            },
+          }),
+          onMessage: ({ role, message, event_id, response_id }) => {
+            if (!isCurrent() || !message?.trim()) return
+            const key = role + ':' + (response_id ?? event_id)
+            setTurns((previous) => [...previous.filter((turn) => turn.key !== key),
+              { key, role, text: message.slice(0, 4000) }].slice(-30))
+          },
+          onAgentResponseCorrection: ({ event_id, response_id, corrected_agent_response }) => {
+            if (!isCurrent()) return
+            const key = 'agent:' + (response_id ?? event_id)
+            setTurns((previous) => previous.map((turn) => turn.key === key
+              ? { ...turn, text: corrected_agent_response.slice(0, 4000) } : turn).filter((turn) => turn.text))
+          },
           onConnect: () => { if (isCurrent()) setStatus((state) => state === 'connecting' ? 'listening' : state) },
           onModeChange: ({ mode }) => { if (isCurrent()) setStatus(mode) },
           onDisconnect: ({ reason }) => { done(reason === 'error' ? CONNECTION_ERROR : '') },
@@ -152,7 +179,7 @@ function VoiceCall({ context }) {
             ) : <Icon name="mic" size={32} />}
           </div>
         </div>
-        <p class="voice-status" role="status">{MESSAGES[status]}</p>
+        <p class="voice-status" role="status">{MESSAGES[status] || (context ? 'دربارهٔ این بیت بپرسید' : 'کدام شعر را در ذهن دارید؟')}</p>
       </div>
       {active ? (
         <button class="btn" type="button" disabled={status === 'ending'} onClick={end}>
@@ -167,18 +194,32 @@ function VoiceCall({ context }) {
       {!canUseMic && <p>میکروفون در این مرورگر در دسترس نیست.</p>}
       {error && <p role="alert">{error}</p>}
       {!active && <p id="voice-guide" class="voice-guide muted">
-        {'«شروع گفت\u200cوگو» را بزنید و صبر کنید تا نوبت شما برسد. می\u200cتوانید معنی یک بیت را بپرسید یا دربارهٔ شعر و شاعرش گفت\u200cوگو کنید.'}
+        {context ? 'پس از اتصال بپرسید «شاعر در این بیت چه می\u200cگوید؟»' :
+          'پس از اتصال بگویید «بیت امروز را بخوان» یا چند کلمه از شعری را که دنبالش هستید بگویید.'}
       </p>}
+      {results.length > 0 && <section class="voice-notes" aria-labelledby="voice-results">
+        <h2 id="voice-results">{'شعرهای این گفت\u200cوگو'}</h2>
+        {active && <p class="muted">{'با باز کردن شعر، گفت\u200cوگو پایان می\u200cیابد.'}</p>}
+        <ul class="voice-links">{results.map(({ id, title }) => <li key={id}>
+          <a href={url('/poem/' + id)}><Icon name="literary" size={18} />{title}</a>
+        </li>)}</ul>
+      </section>}
+      {(active || turns.length > 0) && <details class="voice-notes">
+        <summary>{'متن گفت\u200cوگو'}</summary>
+        {turns.length ? <ol class="voice-turns">{turns.map(({ key, role, text }) =>
+          <li key={key}><strong>{role === 'user' ? 'شما' : 'دستیار'}</strong><p dir="auto">{text}</p></li>,
+        )}</ol> : <p class="muted">{'پس از شروع صحبت، متن اینجا نمایش داده می\u200cشود.'}</p>}
+      </details>}
     </section>
   )
 }
 
-function VoicePoem({ id, fromWidget }) {
+function VoicePoem({ id, fromWidget, couplet }) {
   const { data: poem, error, loading, retry } = useAsync(
     (signal) => fromWidget ? dailyPoemById(id) : getPoem(id, { signal }),
     [id, fromWidget],
   )
-  const context = poem && voicePoemContext(poem, fromWidget)
+  const context = poem && voicePoemContext(poem, fromWidget, couplet)
 
   if (loading) return <Loading label="در حال بارگیری شعر" />
   if (error) return <ErrorState error={error} onRetry={retry} />
@@ -207,7 +248,7 @@ export default function Voice({ id }) {
         </a>
         <h1>{title}</h1>
       </header>
-      {id ? <VoicePoem key={id + ':' + fromWidget} id={id} fromWidget={fromWidget} /> : <VoiceCall />}
+      {id ? <VoicePoem key={[id, fromWidget, query.couplet].join(':')} id={id} fromWidget={fromWidget} couplet={query.couplet} /> : <VoiceCall />}
     </article>
   )
 }

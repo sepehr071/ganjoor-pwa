@@ -18,6 +18,14 @@ describe('live voice pilot', () => {
     expect(voicePoemContext({ plainText: '' }, false)).toBeNull()
   })
 
+  it('focuses the selected couplet and rejects missing or invalid positions', () => {
+    const poem = { plainText: 'یک\nدو\nسه\nچهار' }
+    expect(voicePoemContext(poem, false, '2').focus_couplet).toBe('سه\nچهار')
+    for (const invalid of ['0', '3', '2.5', 'word']) {
+      expect(voicePoemContext(poem, false, invalid)).toBeNull()
+    }
+  })
+
   it('uses HTTPS for a remote pilot endpoint and allows loopback HTTP', () => {
     expect(pilotTokenUrl('https://beyt.example/voice/token')).toBe('https://beyt.example/voice/token')
     expect(pilotTokenUrl('http://127.0.0.1:8787/voice/token')).toBe('http://127.0.0.1:8787/voice/token')

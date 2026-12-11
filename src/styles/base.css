@@ -516,7 +516,7 @@ details.summary p { padding-bottom: var(--space-4); }
 .sheet-row svg { color: var(--accent); flex: none; }
 .sheet-row:hover { background: var(--surface-2); }
 .sheet-row[aria-current='true'], .sheet-row[aria-pressed='true'] { background: var(--accent-soft); font-weight: 700; }
-.sheet-actions { display: flex; gap: 10px; }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .sheet-actions .btn { min-height: 48px; }
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }

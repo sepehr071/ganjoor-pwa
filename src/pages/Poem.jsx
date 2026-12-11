@@ -197,6 +197,7 @@ export default function Poem({ id }) {
           </p>
         )}
         <Couplets
+          poemId={poem.id}
           couplets={couplets}
           playing={mine ? playingVerse : -1}
           onPlayFrom={synced(preferredRec) ? (i) => play(entry, preferredRec, i) : undefined}

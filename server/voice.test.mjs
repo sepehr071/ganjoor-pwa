@@ -44,6 +44,13 @@ it('returns an uncached token in the workspace default environment without an ac
   expect(options.redirect).toBe('error')
 })
 
+it('can return a verified direct ElevenLabs WebSocket URL for development', async () => {
+  await listen({ ...env, BEYT_VOICE_DIRECT_WS: '1' })
+  upstream.mockResolvedValueOnce(Response.json({ signed_url: signedUpstream }))
+  const response = await fetch(endpoint, { method: 'POST', headers: { origin } })
+  expect(await response.json()).toEqual({ signedUrl: signedUpstream })
+})
+
 it('relay returns a single-use signed URL on the configured relay', async () => {
   await listen({ ...env, BEYT_VOICE_RELAY_URL: relayUrl })
   upstream.mockResolvedValueOnce(Response.json({ signed_url: signedUpstream }))

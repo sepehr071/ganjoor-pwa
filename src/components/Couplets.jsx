@@ -4,6 +4,8 @@ import { Sheet } from './Sheet.jsx'
 import { copyText, share } from '../lib/hooks.js'
 import { write, COACH } from '../lib/store.js'
 import { coupletText, parseMeaning, toFaDigits } from '../lib/poem.js'
+import { url as appUrl } from '../lib/base.js'
+import { voiceTokenUrl } from '../lib/voice.js'
 
 export function LiteraryAnnotations({ items }) {
   return (
@@ -29,7 +31,7 @@ export function LiteraryAnnotations({ items }) {
  * Poem body. Tap a couplet to open its meaning in a bottom sheet (prev/next beyt, play from here, copy, share);
  * `playing` highlights the couplet being recited. `url` is the poem's address for sharing one beyt.
  */
-export function Couplets({ couplets, playing = -1, onPlayFrom, annotations, credit, url }) {
+export function Couplets({ poemId, couplets, playing = -1, onPlayFrom, annotations, credit, url }) {
   const [open, setOpen] = useState(-1)
   const body = useRef(null)
 
@@ -101,6 +103,11 @@ export function Couplets({ couplets, playing = -1, onPlayFrom, annotations, cred
               </div>
             )}
             <div class="sheet-actions">
+              {voiceTokenUrl && poemId && (
+                <a class="btn" href={appUrl('/voice/' + poemId + '?couplet=' + (open + 1))}>
+                  <Icon name="mic" size={18} />{'گفت\u200cوگو دربارهٔ این بیت'}
+                </a>
+              )}
               {onPlayFrom && (
                 <button type="button" class="btn primary grow" onClick={() => { onPlayFrom(open); setOpen(-1) }}>
                   <Icon name="play" size={18} fill /> پخش از این بیت

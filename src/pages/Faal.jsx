@@ -58,7 +58,7 @@ export default function Faal() {
               <h2 ref={headRef} tabIndex={-1} class="display" style="outline:none">{poem.title}</h2>
             </header>
             <PoemArt id={poem.id} />
-            <Couplets couplets={groupCouplets(poem.verses || [])} credit={`${poem.fullTitle}، گنجور`} url={location.origin + url('/poem/' + poem.id)} />
+            <Couplets poemId={poem.id} couplets={groupCouplets(poem.verses || [])} credit={`${poem.fullTitle}، گنجور`} url={location.origin + url('/poem/' + poem.id)} />
           </div>
           <p class="credit">منبع: <a href={'https://ganjoor.net' + poem.fullUrl} target="_blank" rel="noopener noreferrer">گنجور</a></p>
           <div class="row" style="margin-top:1.25rem">

@@ -43,9 +43,10 @@ export function createVoiceServer({ env = process.env, fetchUpstream = fetch } =
   }
 
   const upstreamConversation = 'api.elevenlabs.io/v1/convai/conversation'
-  const tokenUrl = new URL(`https://${upstreamConversation}/${relayUrl ? 'get-signed-url' : 'token'}`)
+  const signedSession = relayUrl || (!localOAuth && env.BEYT_VOICE_DIRECT_WS === '1')
+  const tokenUrl = new URL(`https://${upstreamConversation}/${signedSession ? 'get-signed-url' : 'token'}`)
   tokenUrl.searchParams.set('agent_id', agentId)
-  if (relayUrl) tokenUrl.searchParams.set('include_conversation_id', 'true')
+  if (signedSession) tokenUrl.searchParams.set('include_conversation_id', 'true')
 
   return createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store')
@@ -88,11 +89,13 @@ export function createVoiceServer({ env = process.env, fetchUpstream = fetch } =
       }
 
       const { token, signed_url } = await upstream.json()
-      if (relayUrl) {
+      if (signedSession) {
         const signed = typeof signed_url === 'string' ? URL.parse(signed_url) : null
         const signature = signed?.searchParams.get('conversation_signature')
-        if (signed && `${signed.origin}${signed.pathname}` === `wss://${upstreamConversation}` &&
+        if (signed && !signed.username && !signed.password && !signed.hash &&
+            `${signed.origin}${signed.pathname}` === `wss://${upstreamConversation}` &&
             signed.searchParams.get('agent_id') === agentId && signature) {
+          if (!relayUrl) return json(response, 200, { signedUrl: signed.href })
           const url = new URL(relayUrl)
           url.searchParams.set('conversation_signature', signature)
           return json(response, 200, { signedUrl: url.href })

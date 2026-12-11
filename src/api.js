@@ -108,8 +108,8 @@ export const getFaal = (opts) =>
   withOffline(() => get('/ganjoor/hafez/faal', null, { fresh: true, ...opts }).then((r) => r.data), offlineFaal, opts?.signal)
 export const getVerseTiming = (recitationId, opts) => get(`/audio/verses/${recitationId}`, null, opts).then((r) => r.data)
 
-export const searchText = (term, page = 1, pageSize = 20, { poetId, ...opts } = {}) =>
-  withOffline(() => get('/ganjoor/poems/search', { term, poetId, PageNumber: page, PageSize: pageSize }, opts),
+export const searchText = (term, page = 1, pageSize = 20, { poetId, exactPhrase, ...opts } = {}) =>
+  withOffline(() => get('/ganjoor/poems/search', { term: exactPhrase ? `"${term}"` : term, poetId, PageNumber: page, PageSize: pageSize }, opts),
     () => offlineSearch(term, page, pageSize, poetId, { signal: opts.signal }), opts.signal)
 
 /** Semantic search on ganjgah.ir. Throws ApiError on any failure so the caller can fall back to text search. */

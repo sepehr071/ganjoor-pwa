@@ -23,6 +23,23 @@
 .voice-guide { max-inline-size: 42ch; font-size: 0.9375rem; }
 .voice-stage { display: grid; justify-items: center; gap: var(--space-2); }
 .voice-status { min-block-size: 1.65em; font-size: 1.125rem; font-weight: 700; }
+.voice-notes {
+  justify-self: stretch;
+  min-inline-size: 0;
+  text-align: start;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.voice-notes h2, .voice-notes summary { margin: 0; font-size: 1.0625rem; font-weight: 700; }
+.voice-notes summary { cursor: pointer; padding-block: 0.6rem; }
+.voice-notes .muted, .voice-turns strong { font-size: 0.875rem; }
+.voice-links, .voice-turns { list-style: none; padding: 0; margin: var(--space-2) 0 0; }
+.voice-links a { display: flex; align-items: center; gap: var(--space-2); min-block-size: 2.75rem; }
+.voice-links svg { flex: none; }
+.voice-turns li { padding-inline-start: var(--space-3); border-inline-start: 2px solid var(--border); }
+.voice-turns li + li { margin-block-start: var(--space-3); }
+.voice-turns p { white-space: pre-line; }
 
 .voice-orb {
   --orb-tone: var(--gold);
